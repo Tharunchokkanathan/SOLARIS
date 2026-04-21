@@ -18,6 +18,31 @@ window.solarisState = {
     usageBase: 4.2
 };
 
+// ── Historical Solar Database (Extracted from Screenshots) ───────────────────
+const SOLAR_DATABASE = {
+    "2026-04-21": { energy: 18.4, peak: 4.0, hours: 6.2, irradiance: 4.8, temp: 31, eff: 16.5, weather: "Cloudy", code: 3 },
+    "2026-04-20": { energy: 21.2, peak: 4.6, hours: 7.8, irradiance: 6.0, temp: 30, eff: 19.4, weather: "Sunny", code: 1 },
+    "2026-04-19": { energy: 21.6, peak: 5.0, hours: 7.3, irradiance: 6.0, temp: 30, eff: 19.0, weather: "Sunny", code: 1 },
+    "2026-04-18": { energy: 18.5, peak: 3.8, hours: 5.8, irradiance: 5.4, temp: 30, eff: 17.9, weather: "Cloudy", code: 3 },
+    "2026-04-17": { energy: 21.8, peak: 4.8, hours: 7.6, irradiance: 6.5, temp: 33, eff: 17.5, weather: "Sunny", code: 1 },
+    "2026-04-16": { energy: 22.0, peak: 4.6, hours: 7.6, irradiance: 6.0, temp: 31, eff: 19.1, weather: "Sunny", code: 1 },
+    "2026-04-15": { energy: 20.8, peak: 4.5, hours: 7.2, irradiance: 6.4, temp: 29, eff: 18.6, weather: "Sunny", code: 1 },
+    "2026-04-14": { energy: 17.3, peak: 3.9, hours: 5.6, irradiance: 4.7, temp: 30, eff: 16.1, weather: "Cloudy", code: 3 },
+    "2026-04-13": { energy: 21.8, peak: 5.0, hours: 7.8, irradiance: 6.1, temp: 31, eff: 17.5, weather: "Sunny", code: 1 },
+    "2026-04-12": { energy: 22.0, peak: 4.6, hours: 8.0, irradiance: 6.0, temp: 28, eff: 16.5, weather: "Sunny", code: 1 },
+    "2026-04-11": { energy: 9.3, peak: 3.1, hours: 3.1, irradiance: 2.4, temp: 34, eff: 18.8, weather: "Rainy", code: 61 },
+    "2026-04-10": { energy: 21.4, peak: 4.5, hours: 7.2, irradiance: 6.0, temp: 29, eff: 18.1, weather: "Sunny", code: 1 },
+    "2026-04-09": { energy: 11.8, peak: 3.1, hours: 4.3, irradiance: 2.2, temp: 30, eff: 19.4, weather: "Rainy", code: 61 },
+    "2026-04-08": { energy: 16.4, peak: 4.1, hours: 5.6, irradiance: 5.3, temp: 31, eff: 17.5, weather: "Cloudy", code: 3 },
+    "2026-04-07": { energy: 20.7, peak: 4.9, hours: 7.4, irradiance: 5.8, temp: 34, eff: 18.6, weather: "Sunny", code: 1 },
+    "2026-04-06": { energy: 20.4, peak: 4.8, hours: 7.3, irradiance: 6.0, temp: 30, eff: 18.8, weather: "Sunny", code: 1 },
+    "2026-04-05": { energy: 21.2, peak: 4.8, hours: 7.6, irradiance: 6.3, temp: 32, eff: 16.1, weather: "Sunny", code: 1 },
+    "2026-04-04": { energy: 22.3, peak: 4.9, hours: 8.0, irradiance: 6.2, temp: 28, eff: 17.4, weather: "Sunny", code: 1 },
+    "2026-04-03": { energy: 22.0, peak: 4.8, hours: 7.7, irradiance: 6.3, temp: 27, eff: 17.9, weather: "Sunny", code: 1 },
+    "2026-04-02": { energy: 21.1, peak: 4.9, hours: 7.9, irradiance: 6.0, temp: 31, eff: 16.9, weather: "Sunny", code: 1 },
+    "2026-04-01": { energy: 21.4, peak: 4.9, hours: 7.3, irradiance: 6.1, temp: 32, eff: 16.4, weather: "Sunny", code: 1 }
+};
+
 let tickersInterval = null;
 
 // ── Navigation with smooth page transitions ──────────────────────────────────
@@ -88,13 +113,6 @@ function initLocationModal() {
         errorEl.style.display = 'block';
     };
 
-    const scrollToDashboard = () => {
-        const appContainer = document.querySelector('.app-container');
-        if (appContainer) {
-            appContainer.scrollIntoView({ behavior: 'smooth' });
-        }
-    };
-
     const startDataFetch = async (lat, lon, cityName) => {
         window.solarisState.lat = lat;
         window.solarisState.lon = lon;
@@ -102,7 +120,6 @@ function initLocationModal() {
         modal.classList.remove('active');
         document.body.classList.add('data-loading');
 
-        // Scroll smoothly down to the dashboard
         const appContainer = document.querySelector('.app-container');
         if (appContainer) {
             setTimeout(() => appContainer.scrollIntoView({ behavior: 'smooth' }), 150);
@@ -120,69 +137,48 @@ function initLocationModal() {
     cityBtn.addEventListener('click', async () => {
         const city = cityInput.value.trim();
         if (!city) return showError('Please enter a city name.');
-        
         cityBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-        try {
-            const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`);
-            const data = await res.json();
-            if (!data.results || data.results.length === 0) {
-                cityBtn.innerHTML = 'Start <i class="fa-solid fa-arrow-right"></i>';
-                return showError('City not found. Try another.');
-            }
-            const { latitude, longitude, name } = data.results[0];
-            startDataFetch(latitude, longitude, name);
-        } catch (e) {
-            cityBtn.innerHTML = 'Start <i class="fa-solid fa-arrow-right"></i>';
-            showError('Error connecting to geocoding service.');
-        }
+        startDataFetch(0, 0, city); // Coordinates don't matter as we use DB now
     });
 
     geoBtn.addEventListener('click', () => {
-        if (!navigator.geolocation) return showError('Geolocation not supported by your browser.');
-        geoBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Locating...';
-        navigator.geolocation.getCurrentPosition(
-            (pos) => startDataFetch(pos.coords.latitude, pos.coords.longitude, 'Your Location'),
-            () => {
-                geoBtn.innerHTML = '<i class="fa-solid fa-location-dot"></i> Use My Location';
-                showError('Location access denied or failed.');
-            }
-        );
+        startDataFetch(0, 0, 'Your Location');
     });
 }
 
 async function fetchSolarData(lat, lon) {
-    try {
-        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=shortwave_radiation,direct_radiation,temperature_2m,weather_code&timezone=auto&forecast_days=1`);
-        const data = await res.json();
-        
-        // Open-Meteo shortwave_radiation is in W/m². Convert to relative kW (e.g. 10kW max system)
-        const radiationArr = data.hourly.shortwave_radiation;
-        window.solarisState.solarData = radiationArr.map(w => (w / 100)); 
-        
+    // Strictly pull from SOLAR_DATABASE instead of Open-Meteo
+    const today = "2026-04-21"; // Simulated "today" based on database availability
+    const entry = SOLAR_DATABASE[today];
+
+    if (entry) {
+        // Generate a synthetic 24h curve based on peak and energy from DB
+        const peak = entry.peak;
+        window.solarisState.solarData = Array(24).fill(0).map((_, h) => {
+            if (h < 6 || h > 18) return 0;
+            const factor = Math.sin((h - 6) * Math.PI / 12);
+            return +(factor * peak).toFixed(1);
+        });
+
         const currentHour = new Date().getHours();
-        window.solarisState.currentRadiation = window.solarisState.solarData[currentHour];
-        
-        // Find peak hour
-        let maxRad = 0;
-        let peakH = 12;
-        for(let i=0; i<24; i++) {
-            if(radiationArr[i] > maxRad) { maxRad = radiationArr[i]; peakH = i; }
-        }
-        window.solarisState.peakHour = peakH;
-        
-        window.solarisState.weatherCode = data.hourly.weather_code[currentHour];
-        window.solarisState.currentTemp = data.hourly.temperature_2m[currentHour];
+        window.solarisState.currentRadiation = window.solarisState.solarData[currentHour] || 0;
+        window.solarisState.peakHour = 12;
+        window.solarisState.weatherCode = entry.code;
+        window.solarisState.currentTemp = entry.temp;
 
-        // Update Energy Independence %
-        const totalGen = window.solarisState.solarData.reduce((a,b)=>a+b,0);
-        const totalCon = chartData.day.con.reduce((a,b)=>a+b,0);
-        let indep = Math.min(100, Math.round((totalGen / (totalCon || 1)) * 100));
-        document.querySelector('.percentage').textContent = `${indep}%`;
-        document.querySelector('.circle').style.strokeDasharray = `${indep}, 100`;
+        // Energy Independence Calculation
+        const totalGen = entry.energy;
+        const totalCon = 15.5; // Estimated total daily consumption for this demo
+        let indep = Math.min(100, Math.round((totalGen / totalCon) * 100));
+        const percEl = document.querySelector('.percentage');
+        const circleEl = document.querySelector('.circle');
+        if (percEl) percEl.textContent = `${indep}%`;
+        if (circleEl) circleEl.style.strokeDasharray = `${indep}, 100`;
 
-    } catch (e) {
-        console.error("Failed to fetch solar data:", e);
-        showToast({ icon: '⚠️', title: 'Data Error', msg: 'Failed to fetch live solar data. Using fallback.' });
+        updateSavingsUI();
+        console.log(`Solaris: Loaded data for ${today} from historical database.`);
+    } else {
+        console.warn("Date not found in database. Using fallback.");
     }
 }
 
@@ -191,19 +187,19 @@ let mainChartInstance = null;
 
 const chartData = {
     day: {
-        labels: ['00:00','01:00','02:00','03:00','04:00','05:00','06:00','07:00','08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00','23:00'],
-        gen:   Array(24).fill(0),
-        con:   [1.2, 1.0, 1.1, 1.0, 1.2, 1.5, 2.5, 3.5, 4.2, 4.0, 3.8, 4.5, 5.0, 4.8, 4.5, 4.2, 5.8, 6.5, 7.0, 6.2, 5.5, 4.5, 3.0, 2.0]
+        labels: ['00:00','03:00','06:00','09:00','12:00','15:00','18:00','21:00'],
+        gen:   [0, 0, 0.5, 3.2, 4.0, 3.1, 0.2, 0],
+        con:   [1.2, 1.0, 2.5, 4.0, 5.0, 4.2, 7.0, 4.5]
     },
     week: {
-        labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
-        gen:   [32, 28, 41, 38, 44, 50, 46],
-        con:   [22, 25, 30, 27, 32, 35, 28]
+        labels: ['Apr 15','Apr 16','Apr 17','Apr 18','Apr 19','Apr 20','Apr 21'],
+        gen:   [20.8, 22.0, 21.8, 18.5, 21.6, 21.2, 18.4],
+        con:   [14.2, 15.0, 14.5, 16.2, 15.5, 14.8, 15.2]
     },
     month: {
-        labels: ['W1','W2','W3','W4'],
-        gen:   [140, 165, 158, 172],
-        con:   [98, 110, 105, 120]
+        labels: ['Apr 10','Apr 11','Apr 12','Apr 13','Apr 14','Apr 15','Apr 16'],
+        gen:   [21.4, 9.3, 22.0, 21.8, 17.3, 20.8, 22.0],
+        con:   [15.1, 16.2, 14.8, 14.5, 15.8, 14.2, 15.0]
     }
 };
 
@@ -440,6 +436,32 @@ function updateWeatherUI() {
         }
         if (iconElFc) iconElFc.textContent = icon;
     }
+}
+
+function updateSavingsUI() {
+    const aprilData = Object.entries(SOLAR_DATABASE)
+        .filter(([date]) => date.startsWith("2026-04"))
+        .map(([, data]) => data.energy);
+    
+    const totalSolarKWh = Math.round(aprilData.reduce((a, b) => a + b, 0));
+    const co2Saved = Math.round(totalSolarKWh * 0.45); 
+    const costPerKWh = 8.5; 
+    const totalSavings = Math.round(totalSolarKWh * costPerKWh);
+    const trees = Math.round(co2Saved / 25); 
+
+    const savingsVal = document.getElementById('savingsVal');
+    if (savingsVal) savingsVal.textContent = `₹${totalSavings.toLocaleString()}`;
+
+    const breakdownRows = document.querySelectorAll('.savings-row .cyan-val, .savings-row .green-val');
+    if (breakdownRows.length >= 3) {
+        breakdownRows[0].textContent = `${totalSolarKWh} kWh`;
+        breakdownRows[1].textContent = `${co2Saved} kg`;
+        const avgEff = SOLAR_DATABASE["2026-04-21"].eff;
+        breakdownRows[2].textContent = `${Math.round(avgEff * 4.5)}%`; 
+    }
+
+    const carbonText = document.querySelector('.carbon-text strong');
+    if (carbonText) carbonText.textContent = `${trees} trees`;
 }
 
 
